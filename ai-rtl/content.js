@@ -241,13 +241,27 @@ ${CLAUDE_PROSE ? ':is([data-vzx-d], [data-vzx-item]) [data-not-prose] {direction
   // Gemini may put the query inside a clickable wrapper or a flex row.
   // Only process the actual message text, never the attachment or action row.
   const querySelector = 'user-query, user-query-content, .user-query-bubble-with-background, .query-text, .query-text-line';
+  function geminiQueryLine(el) {
+    if (HOST !== 'gemini.google.com') return null;
+    const line = el.closest('.query-text-line');
+    return line?.parentElement?.closest('user-query, user-query-content, .query-text, [id^="user-query-content-"]') ? line : null;
+  }
+
   function isQueryText(el) {
     if (HOST !== 'gemini.google.com' || !el.closest(querySelector)) return false;
+    // Gemini renders a visually hidden heading for screen readers and puts the
+    // actual visible message in p.query-text-line[aria-hidden="true"]. Permit
+    // that specific line and its text, while continuing to skip hidden icons.
+    const visualLine = geminiQueryLine(el);
+    const hidden = el.closest('[aria-hidden="true"]');
+    if (hidden && (hidden !== visualLine || !visualLine.getClientRects().length ||
+        getComputedStyle(visualLine).visibility !== 'visible')) return false;
     const line = el.closest('.query-text-line, .query-text, user-query-content');
-    if (el.closest(PROTECTED + ', input,textarea,select,script,style,[aria-hidden="true"],[data-vzx-ignore], [contenteditable="true"], [role="switch"], [role="tab"],.file-preview,.attachment,.mat-icon')) return false;
+    if (el.closest(PROTECTED + ', input,textarea,select,script,style,[data-vzx-ignore], [contenteditable="true"], [role="switch"], [role="tab"],.file-preview,.attachment,.mat-icon,.cdk-visually-hidden,[hidden]')) return false;
     const control = el.closest('button,[role="button"],a');
     if (control && (!line || !control.contains(line))) return false;
-    return !el.querySelector(CONTROLS) && Array.from(el.childNodes).some(n => n.nodeType === 3 && n.nodeValue.trim());
+    return !el.querySelector(CONTROLS) && (visualLine === el ||
+      Array.from(el.childNodes).some(n => n.nodeType === 3 && n.nodeValue.trim()));
   }
 
   function findTextBlock(parent) {
@@ -302,6 +316,8 @@ ${CLAUDE_PROSE ? ':is([data-vzx-d], [data-vzx-item]) [data-not-prose] {direction
 
   function updateDirection(el, input = false) {
     if (el.closest(SKIP) && !isQueryText(el)) return clearDirection(el);
+    const queryLine = geminiQueryLine(el);
+    if (queryLine && queryLine !== el) return clearDirection(el);
     // Google places the heading, site name and URL in one result link. Reversing
     // a full-width site-name span shifts its text away from the icon. Keep the
     // header's native direction/alignment; font and size are applied separately.
@@ -357,11 +373,15 @@ ${CLAUDE_PROSE ? ':is([data-vzx-d], [data-vzx-item]) [data-not-prose] {direction
         (input && !('value' in el) && (isLayout(display) || hasLayoutInside(el)))) return clearFont(el);
     // Keep inherited code, math, and icon fonts, including content added while streaming.
     el.querySelectorAll(PROTECTED + ', ' + CONTROLS + ', [data-vzx-layout-direction], [aria-hidden="true"], [contenteditable="false"], .monaco-editor, .cm-editor, .CodeMirror').forEach((child) => {
-      if (protectedFonts.has(child)) return;
+      if (protectedFonts.has(child) || isQueryText(child)) return;
       setProperty(child, '--vzx-protected-font', baseFont(child));
       setAttribute(child, 'data-vzx-protected-font', '');
       protectedFonts.add(child);
     });
+    if (isQueryText(el) && protectedFonts.delete(el)) {
+      el.removeAttribute('data-vzx-protected-font');
+      restoreProperty(el, '--vzx-protected-font');
+    }
     if (!fonts.has(el)) {
       setProperty(el, '--vzx-fb', baseFont(el));
       setAttribute(el, 'data-vzx-f', '');
@@ -525,7 +545,11 @@ ${CLAUDE_PROSE ? ':is([data-vzx-d], [data-vzx-item]) [data-not-prose] {direction
       const collectQuery = el => {
         if (!isQueryText(el)) return;
         fontTargets.add(el);
-        if (!isLayout(getComputedStyle(el).display)) blocks.add(el);
+        const line = geminiQueryLine(el);
+        if (line && isQueryText(line)) {
+          fontTargets.add(line);
+          if (!isLayout(getComputedStyle(line).display)) blocks.add(line);
+        } else if (!isLayout(getComputedStyle(el).display)) blocks.add(el);
       };
       const scanQuery = query => {
         collectQuery(query);

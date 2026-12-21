@@ -4,6 +4,7 @@
   const status = document.getElementById('updateStatus');
   const link = document.getElementById('download');
   const reload = document.getElementById('reloadExtension');
+  const help = document.getElementById('updateHelp');
   const repo = 'morezaGeek/persian-ai-rtl';
   const base = 'https://github.com/' + repo + '/releases';
   const firefox = !!manifest.browser_specific_settings?.gecko;
@@ -26,12 +27,13 @@
     link.href = base + '/download/' + tag + '/' + zip;
     link.textContent = 'دانلود برای ' + (firefox ? 'Firefox' : 'Chrome / Edge');
     link.hidden = false;
-
+    help.hidden = firefox;
   }
 
   async function check(manual) {
     button.disabled = true;
     link.hidden = true;
+    help.hidden = true;
     status.textContent = manual ? 'در حال بررسی…' : '';
     try {
       const response = await fetch('https://api.github.com/repos/' + repo + '/releases/latest', {

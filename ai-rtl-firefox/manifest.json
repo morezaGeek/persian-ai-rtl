@@ -3,7 +3,7 @@
   "name": "AI RTL",
   "short_name": "AI RTL",
   "description": "راست‌چین‌سازی متن در سایت‌های هوش مصنوعی و گوگل؛ با انتخاب جداگانهٔ فونت فارسی و انگلیسی و اندازهٔ متن برای هر سایت.",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "permissions": [
     "storage",
     "activeTab"

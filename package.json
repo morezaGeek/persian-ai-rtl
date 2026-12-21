@@ -1,6 +1,6 @@
 {
   "name":"persian-ai-rtl",
-  "version":"1.4.0",
+  "version":"1.4.1",
   "private":true,
   "description":"Persian RTL typography for AI websites",
   "scripts":{"test":"node scripts/test.cjs","package":"node scripts/package.cjs"},

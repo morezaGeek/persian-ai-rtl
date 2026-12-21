@@ -42,3 +42,4 @@ footer{font-size:12px;color:var(--muted)}
 footer a{color:var(--accent)}
 footer .row{padding-bottom:0}
 #reloadExtension{padding:0 0 4px}
+#updateHelp{margin:4px 0;line-height:1.6}
