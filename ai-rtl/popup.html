@@ -38,6 +38,10 @@
         <option value="tahoma">Tahoma</option>
         <option value="arial">Arial</option>
         <option value="segoe-ui">Segoe UI</option>
+        <option value="marhey">مرحی (دست‌نویس)</option>
+        <option value="dastnevis">دست‌نویس (Dast Nevis)</option>
+        <option value="lalezar">لاله‌زار</option>
+        <option value="calibri">Calibri</option>
         <option value="system">پیش‌فرض سیستم</option>
       </select>
     </div>
@@ -48,11 +52,15 @@
         <option value="vazirmatn">وزیرمتن</option>
         <option value="arial">Arial</option>
         <option value="segoe-ui">Segoe UI</option>
+        <option value="calibri">Calibri</option>
+        <option value="cambria">Cambria</option>
+        <option value="verdana">Verdana</option>
+        <option value="segoe-print">Segoe Print</option>
         <option value="georgia">Georgia</option>
         <option value="times-new-roman">Times New Roman</option>
       </select>
     </div>
-    <p id="fontsHint">برای همهٔ سایت‌های فعال ذخیره می‌شود. به‌جز وزیرمتن، فونت‌ها باید روی سیستم نصب باشند.</p>
+    <p id="fontsHint">وزیرمتن، مرحی و لاله‌زار همراه افزونه‌اند. سایر فونت‌ها سیستمی‌اند. جایگزین دست‌نویس، مرحی است.</p>
   </section>
 
   <section class="opts">
@@ -62,7 +70,15 @@
   </section>
 
   <p id="error" class="error" role="alert" hidden></p>
-  <p class="hint">متن فارسی راست‌چین می‌شود؛ چیدمان صفحه، ترتیب ستون‌های جدول و فونت کد حفظ می‌شود.</p>
+  <footer>
+    <div class="row"><bdi id="version"></bdi>
+      <button class="reset" id="checkUpdate" title="Check for Updates">بررسی به‌روزرسانی</button>
+    </div>
+    <div id="updateStatus" role="status"></div>
+    <a id="download" target="_blank" rel="noopener noreferrer" hidden></a>
+    <button class="reset" id="reloadExtension" hidden>بارگذاری مجدد افزونه</button>
+  </footer>
+  <script src="updates.js"></script>
 
   <script src="hosts.js"></script>
   <script src="popup.js"></script>

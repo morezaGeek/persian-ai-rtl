@@ -7,5 +7,11 @@ for(const folder of ['ai-rtl','ai-rtl-firefox']) {
     const name=rel+entry.name;if(entry.isDirectory())walk(path.join(dir,entry.name),name+'/');
     else files[folder+'/'+name]=new Uint8Array(fs.readFileSync(path.join(dir,entry.name)));
   }}
-  walk(path.join(root,folder));fs.writeFileSync(path.join(out,folder+'-'+version+'.zip'),zipSync(files));
+  walk(path.join(root,folder));
+  if (folder === 'ai-rtl') {
+    for (const file of ['Update-AI-RTL.cmd','Update-AI-RTL.cjs']) {
+      files[file] = fs.readFileSync(path.join(root,file));
+    }
+  }
+  fs.writeFileSync(path.join(out,folder+'-'+version+'.zip'),zipSync(files));
 }

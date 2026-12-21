@@ -51,11 +51,12 @@ function vzxIsDefaultSite(host, pathname) {
 function vzxFontScale(host, settings) {
   const sizes = settings && settings.fontSizes;
   const key = vzxSiteHost(host);
+  const fallback = key === 'gemini.google.com' ? 95 : 100;
   if (!key || !sizes || typeof sizes !== 'object' || Array.isArray(sizes) ||
-      !Object.prototype.hasOwnProperty.call(sizes, key)) return 100;
+      !Object.prototype.hasOwnProperty.call(sizes, key)) return fallback;
   const value = sizes[key];
   return typeof value === 'number' && Number.isFinite(value)
-    ? Math.min(200, Math.max(60, value)) : 100;
+    ? Math.min(200, Math.max(60, value)) : fallback;
 }
 
 const VZX_DEFAULT_SETTINGS = {
@@ -71,8 +72,8 @@ const VZX_DEFAULT_SETTINGS = {
 
 function vzxFontChoices(settings = {}) {
   if (!settings || typeof settings !== 'object') settings = {};
-  const persian = ['vazirmatn', 'tahoma', 'arial', 'segoe-ui', 'system'];
-  const english = ['site', 'vazirmatn', 'arial', 'segoe-ui', 'georgia', 'times-new-roman'];
+  const persian = ['vazirmatn', 'tahoma', 'arial', 'segoe-ui', 'system', 'marhey', 'lalezar', 'dastnevis', 'calibri'];
+  const english = ['site', 'vazirmatn', 'arial', 'segoe-ui', 'georgia', 'times-new-roman', 'calibri', 'verdana', 'cambria', 'segoe-print'];
   return {
     persian: persian.includes(settings.persianFont) ? settings.persianFont : 'vazirmatn',
     english: settings.englishFont == null ? (settings.latinToo ? 'vazirmatn' : 'site') :

@@ -51,6 +51,12 @@
     const choices = vzxFontChoices(settings);
     const sources = {
       vazirmatn: `url("${url}") format("woff2")`,
+      marhey: 'url("' + chrome.runtime.getURL('fonts/marhey.woff2') + '") format("woff2")',
+      lalezar: 'url("' + chrome.runtime.getURL('fonts/lalezar.woff2') + '") format("woff2")',
+      dastnevis: 'local("Dast Nevis"),local("DastNevis"),local("Dast Nevis Regular"),url("' +
+        chrome.runtime.getURL('fonts/marhey.woff2') + '") format("woff2")',
+      calibri: 'local("Calibri")', cambria: 'local("Cambria")',
+      verdana: 'local("Verdana")', 'segoe-print': 'local("Segoe Print")',
       tahoma: 'local("Tahoma")', arial: 'local("Arial")',
       'segoe-ui': 'local("Segoe UI")', system: 'local("Segoe UI"),local("Arial")',
       georgia: 'local("Georgia")', 'times-new-roman': 'local("Times New Roman")'
@@ -232,6 +238,18 @@ ${CLAUDE_PROSE ? ':is([data-vzx-d], [data-vzx-item]) [data-not-prose] {direction
     listLayouts.set(list, layouts);
   }
 
+  // Gemini may put the query inside a clickable wrapper or a flex row.
+  // Only process the actual message text, never the attachment or action row.
+  const querySelector = 'user-query, user-query-content, .user-query-bubble-with-background, .query-text, .query-text-line';
+  function isQueryText(el) {
+    if (HOST !== 'gemini.google.com' || !el.closest(querySelector)) return false;
+    const line = el.closest('.query-text-line, .query-text, user-query-content');
+    if (el.closest(PROTECTED + ', input,textarea,select,script,style,[aria-hidden="true"],[data-vzx-ignore], [contenteditable="true"], [role="switch"], [role="tab"],.file-preview,.attachment,.mat-icon')) return false;
+    const control = el.closest('button,[role="button"],a');
+    if (control && (!line || !control.contains(line))) return false;
+    return !el.querySelector(CONTROLS) && Array.from(el.childNodes).some(n => n.nodeType === 3 && n.nodeValue.trim());
+  }
+
   function findTextBlock(parent) {
     let inline = null;
     for (let el = parent; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
@@ -283,7 +301,7 @@ ${CLAUDE_PROSE ? ':is([data-vzx-d], [data-vzx-item]) [data-not-prose] {direction
   }
 
   function updateDirection(el, input = false) {
-    if (el.closest(SKIP)) return clearDirection(el);
+    if (el.closest(SKIP) && !isQueryText(el)) return clearDirection(el);
     // Google places the heading, site name and URL in one result link. Reversing
     // a full-width site-name span shifts its text away from the icon. Keep the
     // header's native direction/alignment; font and size are applied separately.
@@ -305,6 +323,7 @@ ${CLAUDE_PROSE ? ':is([data-vzx-d], [data-vzx-item]) [data-not-prose] {direction
     el.removeAttribute('data-vzx-size');
     restoreProperty(el, '--vzx-fb');
     restoreProperty(el, '--vzx-size');
+    restoreProperty(el, 'font-size');
     restoreProperty(el, 'font-family');
     fonts.delete(el);
   }
@@ -320,7 +339,7 @@ ${CLAUDE_PROSE ? ':is([data-vzx-d], [data-vzx-item]) [data-not-prose] {direction
   }
 
   function updateFont(el, input = false) {
-    if (el.closest(SKIP)) return clearFont(el);
+    if (el.closest(SKIP) && !isQueryText(el)) return clearFont(el);
     // Keep the same safe prose block as the font anchor when streamed Markdown
     // wraps direct text in spans/strong/em. Code and controls are excluded by readText.
     const text = input && 'value' in el ? el.value : readText(el);
@@ -334,7 +353,7 @@ ${CLAUDE_PROSE ? ':is([data-vzx-d], [data-vzx-item]) [data-not-prose] {direction
       TEXT_TAGS.test(el.tagName) && !isLayout(display);
     if (!hasText || el === document.body || el === document.documentElement ||
         (!input && !['inline', 'contents'].includes(display) && findTextBlock(el) !== el &&
-          !(el.tagName === 'LI' && isMessageProseList(el.parentElement)) && !googleProse) ||
+          !(el.tagName === 'LI' && isMessageProseList(el.parentElement)) && !googleProse && !isQueryText(el)) ||
         (input && !('value' in el) && (isLayout(display) || hasLayoutInside(el)))) return clearFont(el);
     // Keep inherited code, math, and icon fonts, including content added while streaming.
     el.querySelectorAll(PROTECTED + ', ' + CONTROLS + ', [data-vzx-layout-direction], [aria-hidden="true"], [contenteditable="false"], .monaco-editor, .cm-editor, .CodeMirror').forEach((child) => {
@@ -359,6 +378,7 @@ ${CLAUDE_PROSE ? ':is([data-vzx-d], [data-vzx-item]) [data-not-prose] {direction
 
   function updateSizes(targets) {
     const scale = vzxFontScale(HOST, settings);
+    for (const el of targets) restoreProperty(el, 'font-size');
     if (scale === 100) {
       for (const el of targets) {
         el.removeAttribute('data-vzx-size');
@@ -387,6 +407,9 @@ ${CLAUDE_PROSE ? ':is([data-vzx-d], [data-vzx-item]) [data-not-prose] {direction
       for (const [el, size] of sizes) {
         setProperty(el, '--vzx-size', size);
         setAttribute(el, 'data-vzx-size', '');
+        if (isQueryText(el) && el.style.getPropertyPriority('font-size') === 'important') {
+          setProperty(el, 'font-size', size, 'important');
+        }
       }
       // The measurement flag also suspended untouched anchors. Commit all of
       // them while transitions are disabled, including inherited nested sizes.
@@ -498,6 +521,21 @@ ${CLAUDE_PROSE ? ':is([data-vzx-d], [data-vzx-item]) [data-not-prose] {direction
       root.querySelectorAll(GOOGLE_CONTENT).forEach(scope => scan(scope, blocks, fontTargets, inputs, listTargets));
       return;
     }
+    if (HOST === 'gemini.google.com') {
+      const collectQuery = el => {
+        if (!isQueryText(el)) return;
+        fontTargets.add(el);
+        if (!isLayout(getComputedStyle(el).display)) blocks.add(el);
+      };
+      const scanQuery = query => {
+        collectQuery(query);
+        query.querySelectorAll('p,span,div,user-query-content,.query-text-line').forEach(collectQuery);
+      };
+      if (root.closest(querySelector)) scanQuery(root);
+      else root.querySelectorAll(querySelector).forEach(query => {
+        if (!query.parentElement?.closest(querySelector)) scanQuery(query);
+      });
+    }
     if (root.closest(SKIP)) return;
     const input = root.closest(INPUTS);
     if (input) { inputs.add(input); return; }
@@ -535,7 +573,7 @@ ${CLAUDE_PROSE ? ':is([data-vzx-d], [data-vzx-item]) [data-not-prose] {direction
     });
     fontTargets.forEach((el) => updateFont(el));
     blocks.forEach((el) => {
-      if (findTextBlock(el) === el) updateDirection(el);
+      if (findTextBlock(el) === el || (isQueryText(el) && !isLayout(getComputedStyle(el).display))) updateDirection(el);
       else clearDirection(el);
     });
     inputs.forEach((el) => { updateFont(el, true); updateDirection(el, true); });

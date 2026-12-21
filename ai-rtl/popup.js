@@ -111,7 +111,7 @@ function setFontScale(reset = false) {
     if (!Number.isFinite(value)) return;
     fontSizes[host] = Math.max(60, Math.min(200, value));
   }
-  previewScale(reset ? 100 : fontSizes[host]);
+  previewScale(vzxFontScale(host, { fontSizes }));
   save({ fontSizes });
 }
 

@@ -63,6 +63,24 @@ const pause = (page) => page.waitForTimeout(180);
   }
   await page.$eval('#response-list li p', el=>{el.firstChild.after(document.createTextNode(' ادامه‌ی پاسخ در حال تولید.'));});
   await pause(page);
+  await page.evaluate(() => {
+    const query = document.createElement('user-query');
+    query.innerHTML = '<div role="button" contenteditable="false"><user-query-content><div class="query-text"><p class="query-text-line" style="font:20px Arial!important">پیام آزمایشی</p></div></user-query-content><button>ویرایش</button></div>';
+    document.body.append(query);
+  });
+  const line = page.locator('.query-text-line');
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  assert.match(await line.evaluate(el => getComputedStyle(el).fontFamily), /VzxFa/);
+  assert.equal(await line.evaluate(el => getComputedStyle(el).direction), 'rtl');
+  assert.equal(await page.locator('user-query button[data-vzx-f]').count(), 0);
+  assert.equal(await line.evaluate(el=>getComputedStyle(el).fontSize),'19px');
+  await line.evaluate(el => {el.textContent='Gemini متن تازه';});
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  assert.equal(await line.evaluate(el=>getComputedStyle(el).fontSize),'19px');
+  await page.evaluate(() => patchSettings({fontSizes:{'gemini.google.com':100}}));
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  assert.equal(await line.evaluate(el=>getComputedStyle(el).fontSize),'20px');
+  console.log('PASS sent Gemini text, independent controls, 95% default and explicit 100%');
   const streamed=await measure();
   assert.ok(Math.abs(streamed['response-list'].x-streamed['list-heading'].x)<1);
   console.log('PASS Gemini streamed list remains aligned');

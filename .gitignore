@@ -8,3 +8,4 @@ dist/
 !*.example
 private/
 .DS_Store
+.rtl-update-*/

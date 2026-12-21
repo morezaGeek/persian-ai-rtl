@@ -109,13 +109,13 @@ test('Gemini and Antigravity sizes persist independently across popup reopen', (
   reopened.element('resetFontSize').emit('click');
   assert.equal(Object.hasOwn(data.fontSizes, 'gemini.google.com'), false);
   assert.equal(data.fontSizes['antigravity.google.com'], 135);
-  assert.equal(reopened.element('fontSizeValue').textContent, '100%');
+  assert.equal(reopened.element('fontSizeValue').textContent, '95%');
   assert.equal(reopened.element('resetFontSize').disabled, true);
 });
 
 test('old settings without sizes still load and toggles preserve size entries', () => {
   const old = openPopup({ enabled: true, latinToo: true, customHosts: ['custom.example'] });
-  assert.equal(old.element('fontSize').value, '100');
+  assert.equal(old.element('fontSize').value, '95');
   assert.equal(old.element('latinToo').checked, true);
   const data = { fontSizes: { 'gemini.google.com': 90, 'antigravity.google.com': 125 } };
   const popup = openPopup(data);
@@ -206,11 +206,11 @@ test('size lookup validates values, clamps boundaries and never inherits parent 
   assert.equal(lookup('antigravity.google.com', { 'google.com': 80, 'gemini.google.com': 90 }), 100);
   assert.equal(lookup('child.gemini.google.com', { 'gemini.google.com': 90 }), 100);
   for (const invalid of [null, '85', NaN, Infinity, {}, []]) {
-    assert.equal(lookup('gemini.google.com', { 'gemini.google.com': invalid }), 100);
+    assert.equal(lookup('gemini.google.com', { 'gemini.google.com': invalid }), 95);
   }
   assert.equal(lookup('gemini.google.com', { 'gemini.google.com': 1 }), 60);
   assert.equal(lookup('gemini.google.com', { 'gemini.google.com': 999 }), 200);
-  for (const invalidMap of [null, '85', []]) assert.equal(lookup('gemini.google.com', invalidMap), 100);
+  for (const invalidMap of [null, '85', []]) assert.equal(lookup('gemini.google.com', invalidMap), 95);
 });
 
 test('official Antigravity frame uses the outer site size and toggle settings', () => {

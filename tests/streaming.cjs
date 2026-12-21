@@ -314,7 +314,7 @@ async function openFixture(host) {
       await new Promise(requestAnimationFrame);
     });
     const reset = await measure(page);
-    for (const id of ['body', 'heading', 'inherited', 'relative']) near(reset[id].size, gemini.before[id].size, `${id} reset to site default`);
+    for (const id of ['body', 'heading', 'inherited', 'relative']) near(reset[id].size, gemini.before[id].size * .95, `${id} reset to site default`);
     assert.deepEqual(gemini.errors, []);
   });
 

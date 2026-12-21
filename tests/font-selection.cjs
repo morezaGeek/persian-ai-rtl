@@ -14,9 +14,15 @@ const frame=page=>page.evaluate(async()=>{await new Promise(requestAnimationFram
  await page.route('**/*',async route=>{
   if(route.request().url()===origin+'/')await route.fulfill({contentType:'text/html; charset=utf-8',body:`<!doctype html><style>body{font:20px/1.7 Arial}code{font:14px monospace}.katex{font:18px serif}</style><p id="mixed">متن فارسی با <span id="latin">HelloWorld</span> و نمونه.</p><p id="english">English only paragraph.</p><p id="important" style="font-family:'Times New Roman'!important">فونت صریح فارسی با English</p><p>نمونه <code id="code">const x = 1;</code> و <span class="katex" id="math">x + y</span></p>`});
   else if(route.request().url().endsWith('/fonts/Vazirmatn-Variable.woff2'))await route.fulfill({contentType:'font/woff2',body:fs.readFileSync(path.join(extension,'fonts/Vazirmatn-Variable.woff2'))});
+  else if (/\/(marhey|lalezar)\.woff2$/.test(route.request().url())) await route.fulfill({contentType:'font/woff2',body:fs.readFileSync(path.join(extension,'fonts',path.basename(route.request().url())))});
   else await route.abort();
  });
  await page.goto(origin+'/');
+ const cdp=await page.context().newCDPSession(page);
+ await cdp.send('DOM.enable');
+ await cdp.send('CSS.enable');
+ const {root:doc}=await cdp.send('DOM.getDocument');
+ const {nodeId}=await cdp.send('DOM.querySelector',{nodeId:doc.nodeId,selector:'#mixed'});
  const fonts=()=>page.evaluate(()=>Object.fromEntries(['mixed','english','important','code','math'].map(id=>[id,getComputedStyle(document.getElementById(id)).fontFamily])));
  const before=await fonts();
  await page.evaluate(()=>{const listeners=[];window.chrome={runtime:{getURL:p=>location.origin+'/'+p},storage:{sync:{get:(defaults,cb)=>cb(defaults)},onChanged:{addListener:fn=>listeners.push(fn)}}};window.patchSettings=p=>listeners.forEach(fn=>fn(Object.fromEntries(Object.entries(p).map(([k,newValue])=>[k,{newValue}])),'sync'));});
@@ -26,7 +32,7 @@ const frame=page=>page.evaluate(async()=>{await new Promise(requestAnimationFram
  console.log('PASS default Persian font and native English are retained');
  const measure=()=>page.evaluate(()=>{const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');ctx.font='20px '+getComputedStyle(document.getElementById('mixed')).fontFamily;return{persian:ctx.measureText('فارسی').width,english:ctx.measureText('HelloWorld').width};});
  let persianWidth;
- for(const englishFont of ['vazirmatn','arial','segoe-ui','georgia','times-new-roman']){
+ for(const englishFont of ['vazirmatn','arial','segoe-ui','georgia','times-new-roman','calibri','verdana','cambria','segoe-print']){
   await page.evaluate(englishFont=>patchSettings({englishFont}),englishFont);await frame(page);
   const active=await fonts();
   assert.match(active.english,/VzxAll/);assert.match(active.mixed,/VzxFa.*VzxAll/);
@@ -39,8 +45,13 @@ const frame=page=>page.evaluate(async()=>{await new Promise(requestAnimationFram
  console.log('PASS independent English options apply to mixed and English-only prose without changing Persian glyphs');
  await page.evaluate(()=>patchSettings({englishFont:'arial'}));await frame(page);
  const englishWidth=(await measure()).english;
- for(const persianFont of ['vazirmatn','tahoma','arial','segoe-ui','system']){
+ for(const persianFont of ['vazirmatn','tahoma','arial','segoe-ui','system','marhey','lalezar','dastnevis','calibri']){
   await page.evaluate(persianFont=>patchSettings({persianFont}),persianFont);await frame(page);
+  if (['marhey','lalezar','dastnevis'].includes(persianFont)) {
+   const used=await cdp.send('CSS.getPlatformFontsForNode',{nodeId});
+   if(persianFont!=='dastnevis') assert.ok(used.fonts.some(f=>f.familyName.toLowerCase().includes(persianFont) && f.glyphCount>0),JSON.stringify(used));
+   assert.equal(await page.evaluate(async ()=>(await document.fonts.load('20px VzxFa','فارسی'))[0]?.status),'loaded');
+  }
   assert.ok(Math.abs((await measure()).english-englishWidth)<.05,'Persian selection must not change Latin glyphs');
   assert.match((await fonts()).mixed,/VzxFa/);
  }

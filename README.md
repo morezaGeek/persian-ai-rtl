@@ -12,6 +12,14 @@ Firefox source is in `ai-rtl-firefox/`. Temporary development loading uses `abou
 
 GitHub stores the source and downloadable builds. An unpacked installation still needs a local folder: do not delete it while Chrome uses it. Moving the repository does not provide automatic extension updates or publish to either browser store.
 
+## Updates and fonts
+
+Opening the popup checks the latest stable GitHub release. A successful response is cached locally for 24 hours. **بررسی به‌روزرسانی** checks immediately. The request to api.github.com omits cookies, chat text and the active tab URL. GitHub receives the network request. No downloaded script runs in the extension.
+
+For Windows Chrome with Node.js 20+ and Windows tar, keep both Update-AI-RTL files beside the ai-rtl directory. Run **Update-AI-RTL.cmd** to fetch a newer stable build, then click **بارگذاری مجدد افزونه** in the popup and refresh the chat. The optional helper checks the release SHA-256 and manifest before swapping folders and retains the old directory under .rtl-update-*/previous. A clean Git checkout instead fast-forwards to the release tag. If Node.js is unavailable, use the ZIP method above. Firefox uses the separate Firefox ZIP.
+
+Gemini defaults to 95% unless you set a size. Reset restores 95% there and 100% elsewhere. Marhey and Lalezar Arabic subsets are bundled from Fontsource 5.3.1 with their OFL files. Dast Nevis falls back to Marhey. Calibri, Cambria, Verdana and Segoe Print use local installations.
+
 ## Development
 
 Node.js 20+ and Playwright are required. Run `npm ci`, `npx playwright install chromium`, then `npm test`. Browser tests use local fixtures and mocked storage, without signing into AI services. `CHROME_PATH` can select an existing Chrome executable.
